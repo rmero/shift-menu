@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ritchy's Shift Menu</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1916;
+    --border: #2a2925;
+    --early: #c8a96e;
+    --late: #7eb8c9;
+    --night: #9b8ec4;
+    --suppl: #6eb87e;
+    --text: #e8e4dc;
+    --muted: #7a7670;
+    --accent: #c8a96e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    max-width: 800px;
+    margin: 0 auto 3rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2rem;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--early);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 480px;
+  }
+
+  .tabs {
+    max-width: 800px;
+    margin: 0 auto 2rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active[data-shift="vroeg"] { border-color: var(--early); color: var(--early); background: rgba(200,169,110,0.08); }
+  .tab.active[data-shift="laat"] { border-color: var(--late); color: var(--late); background: rgba(126,184,201,0.08); }
+  .tab.active[data-shift="nacht"] { border-color: var(--night); color: var(--night); background: rgba(155,142,196,0.08); }
+  .tab.active[data-shift="suppl"] { border-color: var(--suppl); color: var(--suppl); background: rgba(110,184,126,0.08); }
+
+  .panel { display: none; max-width: 800px; margin: 0 auto; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .shift-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .shift-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+  }
+
+  .shift-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .meal {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 0 1.5rem;
+    position: relative;
+  }
+
+  .meal::before {
+    content: '';
+    position: absolute;
+    left: 89px;
+    top: 28px;
+    bottom: -1px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .meal:last-child::before { display: none; }
+
+  .time-col {
+    padding: 1.5rem 0 1.5rem;
+    text-align: right;
+  }
+
+  .time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    position: absolute;
+    left: 86px;
+    top: 1.75rem;
+    border: 2px solid var(--bg);
+  }
+
+  .meal-col {
+    padding: 1.25rem 0 1.25rem 1.5rem;
+    border-left: 1px solid transparent;
+  }
+
+  .meal-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .meal-name {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 0.3rem;
+    line-height: 1.3;
+  }
+
+  .meal-detail {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .meal-detail strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .suppl-badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    margin-right: 0.25rem;
+  }
+
+  .badge-d { background: rgba(200,169,110,0.15); color: var(--early); border: 1px solid rgba(200,169,110,0.3); }
+  .badge-mg { background: rgba(126,184,201,0.15); color: var(--late); border: 1px solid rgba(126,184,201,0.3); }
+  .badge-ash { background: rgba(155,142,196,0.15); color: var(--night); border: 1px solid rgba(155,142,196,0.3); }
+  .badge-q10 { background: rgba(110,184,126,0.15); color: var(--suppl); border: 1px solid rgba(110,184,126,0.3); }
+  .badge-the { background: rgba(200,100,100,0.15); color: #c87e7e; border: 1px solid rgba(200,100,100,0.3); }
+
+  /* Supplements panel */
+  .suppl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .suppl-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.25rem;
+    border-radius: 4px;
+  }
+
+  .suppl-card-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .suppl-card-dose {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .suppl-card-why {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .suppl-card-when {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text);
+  }
+
+  .priority {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.4rem;
+    border-radius: 2px;
+    margin-bottom: 0.75rem;
+  }
+
+  .p-must { background: rgba(200,169,110,0.2); color: var(--early); }
+  .p-opt { background: rgba(126,184,201,0.2); color: var(--late); }
+  .p-maybe { background: rgba(155,142,196,0.2); color: var(--night); }
+
+  .tip-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.25rem;
+    border-radius: 0 4px 4px 0;
+    margin-top: 1.5rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .tip-box strong { color: var(--text); }
+
+  /* color per shift */
+  [data-active="vroeg"] .dot { background: var(--early); }
+  [data-active="laat"] .dot { background: var(--late); }
+  [data-active="nacht"] .dot { background: var(--night); }
+
+  [data-active="vroeg"] .meal-label { color: var(--early); }
+  [data-active="laat"] .meal-label { color: var(--late); }
+  [data-active="nacht"] .meal-label { color: var(--night); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Persoonlijk voedingsplan · Ritchy</div>
+  <h1>Eten per <em>shift</em></h1>
+  <p class="subtitle">Op maat van vroege, late en nachtshifts. Supplementen geïntegreerd op het juiste moment voor maximaal effect.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-shift="vroeg" onclick="show('vroeg')">☀️ Vroege shift</button>
+  <button class="tab" data-shift="laat" onclick="show('laat')">🌆 Late shift</button>
+  <button class="tab" data-shift="nacht" onclick="show('nacht')">🌙 Nachtshift</button>
+  <button class="tab" data-shift="suppl" onclick="show('suppl')">💊 Supplementen</button>
+</div>
+
+<!-- VROEGE SHIFT -->
+<div class="panel active" id="panel-vroeg" data-active="vroeg">
+  <div class="shift-header">
+    <div class="shift-title" style="color:var(--early)">Vroege shift</div>
+    <div class="shift-subtitle">Opstaan 4-5u · Shift 6-14u</div>
+  </div>
+  <div class="timeline">
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">04:30</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Opstaan</div>
+        <div class="meal-name">Snelle start</div>
+        <div class="meal-detail">Glas water + <strong>banaan of dadel</strong>. Geen zware maaltijd — je spijsvertering staat nog niet aan. Koffie mag, maar eet iets erbij.</div>
+        <span class="suppl-badge badge-d">Vit D × 2</span>
+        <span class="suppl-badge badge-q10">Q10 (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">06:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Ontbijt op werk</div>
+        <div class="meal-name">Grieks yoghurt + granola + fruit</div>
+        <div class="meal-detail"><strong>150-200g Grieks yoghurt</strong> (Fage 2% of 5%), handvol granola zonder toegevoegde suiker, bessen of banaan. Of: 2 eieren + volkoren boterham. Proteïne verplicht — voorkomt energiedip om 10u.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">09:30</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Tussendoor</div>
+        <div class="meal-name">Noten + koffie (of thee)</div>
+        <div class="meal-detail">Handvol gemengde noten (walnoten, cashews). Geen koek, geen chips. <strong>L-Theanine</strong> bij de koffie als je scherp wil blijven zonder nervositeit.</div>
+        <span class="suppl-badge badge-the">L-Theanine (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">12:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Lunch</div>
+        <div class="meal-name">Power salad of warme maaltijd (licht)</div>
+        <div class="meal-detail"><strong>Optie A:</strong> Quinoa of bulgur, gegrilde kip of tonijn, avocado, groenten, olijfolie + citroen.<br><strong>Optie B:</strong> Volkoren wrap met kip, hummus, groenten.<br>Geen zware pastagerechten — je wordt er slaperig van en de shift loopt nog.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">14:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Na shift</div>
+        <div class="meal-name">Thuiskomst — herstel</div>
+        <div class="meal-detail">Glas water, eventueel stuk fruit. Geen grote maaltijd meteen — wacht 30-60 min voor je echt eet.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">17:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Avondmaal</div>
+        <div class="meal-name">Warme maaltijd — volwaardig</div>
+        <div class="meal-detail"><strong>Bord opbouw:</strong> ½ groenten, ¼ proteïne (vlees/vis/peulvruchten), ¼ koolhydraten (rijst, aardappel, pasta). Zalm 2× per week voor omega-3 uit voeding.</div>
+        <span class="suppl-badge badge-mg">Magnesium × 2</span>
+        <span class="suppl-badge badge-ash">Ashwagandha (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">21:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Slaap</div>
+        <div class="meal-name">Vroeg slapen = prioriteit</div>
+        <div class="meal-detail">Geen zware snack meer. Eventueel Grieks yoghurt of warme melk met honing. Magnesium helpt de slaapkwaliteit al mee.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LATE SHIFT -->
+<div class="panel" id="panel-laat" data-active="laat">
+  <div class="shift-header">
+    <div class="shift-title" style="color:var(--late)">Late shift</div>
+    <div class="shift-subtitle">Typisch 14u-22u of gelijkaardig</div>
+  </div>
+  <div class="timeline">
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">08:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Ontbijt</div>
+        <div class="meal-name">Rustig en volwaardig</div>
+        <div class="meal-detail"><strong>Havermout</strong> met Grieks yoghurt, bessen en walnoten. Of 2-3 eieren met groenten en volkoren brood. Je hebt tijd — maak er iets van. Dit is je belangrijkste maaltijd.</div>
+        <span class="suppl-badge badge-d">Vit D × 2</span>
+        <span class="suppl-badge badge-q10">Q10 (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">11:30</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Lunch</div>
+        <div class="meal-name">Warme maaltijd thuis</div>
+        <div class="meal-detail">Dit is jouw avondmaal equivalent. <strong>Volledig bord:</strong> proteïne + groenten + koolhydraten. Pasta bolognese, stoemp met worst, rijst met curry — alles mag, zolang het gebalanceerd is.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">14:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Start shift</div>
+        <div class="meal-name">Mee te nemen naar werk</div>
+        <div class="meal-detail">Bereide lunch in tupperware: <strong>power salad</strong> (quinoa, kip, groenten) of wrap. + noten als snack. + 1,5L water voor de shift.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">17:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Pauze op werk</div>
+        <div class="meal-name">Lichte snack</div>
+        <div class="meal-detail">Voorbereide maaltijd of: Grieks yoghurt + fruit. Vermijd vending machine. <strong>Koffie max. tot 17u</strong> — anders slaap je slecht na de shift.</div>
+        <span class="suppl-badge badge-the">L-Theanine bij koffie (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">22:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Na shift</div>
+        <div class="meal-name">Kleine, lichte avondsnack</div>
+        <div class="meal-detail"><strong>Niet zwaar eten</strong> — je lichaam wil slapen, niet verteren. Optie: Grieks yoghurt, cottage cheese, stuk fruit, of soep. Vermijd pasta/rijst laat op de avond.</div>
+        <span class="suppl-badge badge-mg">Magnesium × 2</span>
+        <span class="suppl-badge badge-ash">Ashwagandha (opt.)</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NACHTSHIFT -->
+<div class="panel" id="panel-nacht" data-active="nacht">
+  <div class="shift-header">
+    <div class="shift-title" style="color:var(--night)">Nachtshift</div>
+    <div class="shift-subtitle">Typisch 22u-6u · Moeilijkste shift voor voeding</div>
+  </div>
+
+  <div class="tip-box" style="margin-bottom: 1.5rem; border-left-color: var(--night)">
+    <strong>Basisregel voor nachten:</strong> Je insulinegevoeligheid daalt 's nachts sterk. Zware koolhydraten = energiedip + gewichtstoename. Eet licht, proteïnerijk, en vermijd suiker.
+  </div>
+
+  <div class="timeline">
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">18:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Voor de shift</div>
+        <div class="meal-name">Warme maaltijd thuis — volwaardig</div>
+        <div class="meal-detail">Dit is je "avondmaal". Eet hier echt goed: <strong>proteïne + groenten + koolhydraten</strong>. Zalm met zoete aardappel, kip met rijst en groenten, pasta met groenten en vlees. Dit houdt je 4-5u vol.</div>
+        <span class="suppl-badge badge-d">Vit D × 2</span>
+        <span class="suppl-badge badge-q10">Q10 (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">22:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Start shift</div>
+        <div class="meal-name">Koffie + kleine snack</div>
+        <div class="meal-detail">Noten, stuk fruit, of Grieks yoghurt. Koffie mag hier nog. <strong>L-Theanine erbij</strong> voor rustige alertheid zonder crash om 2u.</div>
+        <span class="suppl-badge badge-the">L-Theanine (opt.)</span>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">01:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Nachtpauze</div>
+        <div class="meal-name">Licht en proteïnerijk</div>
+        <div class="meal-detail"><strong>Niet</strong>: warme maaltijd, pasta, rijst, frieten, snoep.<br><strong>Wel</strong>: Grieks yoghurt + noten, gekookte eieren, cottage cheese, soep (zonder brood), wrap met kip. Je voelde dit zelf al aan met de yoghurt — dat is de juiste keuze.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">04:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Dieptepunt</div>
+        <div class="meal-name">Kleine snack als nodig</div>
+        <div class="meal-detail">Tussen 3u-5u is je energiepeil biologisch het laagst. <strong>Geen grote maaltijd</strong> — dat maakt het slechter. Handvol noten of stuk fruit. Water.</div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div class="dot"></div>
+      <div class="time-col"><div class="time">06:00</div></div>
+      <div class="meal-col">
+        <div class="meal-label">Na shift — thuiskomst</div>
+        <div class="meal-name">Licht ontbijt → slapen</div>
+        <div class="meal-detail">Eet licht: Grieks yoghurt, toast met ei, of havermout. <strong>Geen zware maaltijd</strong> voor het slapen — dat verstoort de slaapkwaliteit.</div>
+        <span class="suppl-badge badge-mg">Magnesium × 2</span>
+        <span class="suppl-badge badge-ash">Ashwagandha (opt.)</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SUPPLEMENTEN -->
+<div class="panel" id="panel-suppl">
+  <div class="shift-header">
+    <div class="shift-title" style="color:var(--suppl)">Supplementen</div>
+    <div class="shift-subtitle">Wat, wanneer, waarom</div>
+  </div>
+
+  <div class="suppl-grid">
+
+    <div class="suppl-card">
+      <span class="priority p-must">✅ Nemen</span>
+      <div class="suppl-card-name">Vitamine D3</div>
+      <div class="suppl-card-dose">2 × 50 mcg kauwtablet = 4.000 IU/dag</div>
+      <div class="suppl-card-why">Alkalische fosfatasen verhoogd in bloedwerk. Nachtshifts = geen zonlicht. Belgie = sowieso weinig UVB.</div>
+      <div class="suppl-card-when">⏰ Bij eerste maaltijd met vet (yoghurt, eieren). Vetoplosbaar = altijd met eten.</div>
+    </div>
+
+    <div class="suppl-card">
+      <span class="priority p-must">✅ Nemen</span>
+      <div class="suppl-card-name">Magnesium Bisglycinaat</div>
+      <div class="suppl-card-dose">2 tabletten = 375 mg/dag</div>
+      <div class="suppl-card-why">Ploegendienst put magnesium uit. Betere slaapkwaliteit en spierherstel na padel.</div>
+      <div class="suppl-card-when">⏰ Bij avondmaal of laatste maaltijd voor slaap. Helpt ontspannen.</div>
+    </div>
+
+    <div class="suppl-card">
+      <span class="priority p-opt">⚡ Optioneel</span>
+      <div class="suppl-card-name">Ashwagandha</div>
+      <div class="suppl-card-dose">300-600 mg/dag (KSM-66 extract)</div>
+      <div class="suppl-card-why">Verlaagt cortisol bij chronische stress en slaapverstoring. Meest onderbouwde optie voor ploegendienst-vermoeidheid.</div>
+      <div class="suppl-card-when">⏰ 's Avonds, bij of na avondmaal. Geen stimulant.</div>
+    </div>
+
+    <div class="suppl-card">
+      <span class="priority p-opt">⚡ Optioneel</span>
+      <div class="suppl-card-name">Coenzym Q10</div>
+      <div class="suppl-card-dose">100-200 mg/dag (ubiquinol vorm)</div>
+      <div class="suppl-card-why">Celenergie. Relevant bij vermoeidheidsklachten. Toekomstgericht: beschermt als je ooit statines zou nemen (cholesterol).</div>
+      <div class="suppl-card-when">⏰ Bij ontbijt, met vet. Vetoplosbaar.</div>
+    </div>
+
+    <div class="suppl-card">
+      <span class="priority p-maybe">🧪 Situationeel</span>
+      <div class="suppl-card-name">L-Theanine</div>
+      <div class="suppl-card-dose">100-200 mg bij koffie</div>
+      <div class="suppl-card-why">Combineert met cafeïne voor rustige alertheid zonder nervositeit of crash. Ideaal voor nachtshifts of vroege shift.</div>
+      <div class="suppl-card-when">⏰ Samen met koffie. Niet na 17u bij late shift.</div>
+    </div>
+
+  </div>
+
+  <div class="tip-box">
+    <strong>Volgorde van prioriteit:</strong> Begin met D3 + Magnesium. Dat zijn de enige twee met echte bloedwaarde-onderbouwing. Voeg Ashwagandha toe na 2-3 weken als je nog vermoeid bent. Q10 en L-Theanine zijn nice-to-have, geen must.<br><br>
+    <strong>Volgende bloedname:</strong> Vraag vitamine D (25-OH), B12 en ferritine aan. Dan kunnen we dit plan preciseren.
+  </div>
+</div>
+
+<script>
+function show(shift) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + shift).classList.add('active');
+  document.querySelector('[data-shift="' + shift + '"]').classList.add('active');
+}
+</script>
+</body>
+</html>
